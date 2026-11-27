@@ -1,0 +1,334 @@
+openapi: 3.0.3
+info:
+  title: API de Gestión de Clientes y Cuentas Bancarias
+  description: API REST para la consulta y gestión de clientes y sus cuentas bancarias.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Servidor local de desarrollo
+
+tags:
+  - name: Clientes
+    description: Operaciones de consulta y filtrado de clientes y sus cuentas bancarias
+  - name: Cuentas
+    description: Operaciones de alta y actualización de cuentas bancarias
+
+paths:
+  /clientes:
+    get:
+      tags:
+        - Clientes
+      summary: Obtener todos los clientes con sus cuentas
+      description: Devuelve la lista completa de clientes con sus datos personales y cuentas bancarias asociadas.
+      operationId: obtenerClientes
+      responses:
+        '200':
+          description: Lista de clientes obtenida correctamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClienteResponse'
+
+  /clientes/mayores-de-edad:
+    get:
+      tags:
+        - Clientes
+      summary: Obtener clientes mayores de 18 años
+      description: Devuelve la lista de clientes cuya edad es mayor o igual a 18 años.
+      operationId: obtenerClientesMayoresDeEdad
+      responses:
+        '200':
+          description: Lista de clientes mayores de edad obtenida correctamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClienteResponse'
+
+  /clientes/con-cuenta-superior-a/{cantidad}:
+    get:
+      tags:
+        - Clientes
+      summary: Obtener clientes con cuentas que superan una cantidad
+      description: Devuelve la lista de clientes cuya suma total de todas sus cuentas bancarias es estrictamente superior a la cantidad indicada.
+      operationId: obtenerClientesConCuentaSuperiorA
+      parameters:
+        - name: cantidad
+          in: path
+          required: true
+          description: Monto mínimo de referencia (la suma de cuentas debe superar estrictamente este valor)
+          schema:
+            type: number
+            format: double
+            minimum: 0
+          example: 100000
+      responses:
+        '200':
+          description: Lista de clientes filtrada por saldo total obtenida correctamente
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClienteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /clientes/{dni}:
+    get:
+      tags:
+        - Clientes
+      summary: Obtener cliente por DNI
+      description: Devuelve el cliente correspondiente al DNI indicado junto con todas sus cuentas bancarias.
+      operationId: obtenerClientePorDni
+      parameters:
+        - name: dni
+          in: path
+          required: true
+          description: DNI identificador del cliente
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 20
+          example: 11111111A
+      responses:
+        '200':
+          description: Cliente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClienteResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /cuentas:
+    post:
+      tags:
+        - Cuentas
+      summary: Alta de una nueva cuenta bancaria
+      description: |
+        Crea una nueva cuenta bancaria asociada al DNI indicado.
+        Si el cliente ya existe, se le asocia la nueva cuenta; si no existe, se crea automáticamente el cliente y se asocia la cuenta.
+      operationId: crearCuenta
+      requestBody:
+        required: true
+        description: Datos de la nueva cuenta bancaria
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrearCuentaRequest'
+      responses:
+        '201':
+          description: Cuenta bancaria creada correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaBancariaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /cuentas/{idCuenta}:
+    put:
+      tags:
+        - Cuentas
+      summary: Actualizar el dinero de una cuenta
+      description: Actualiza el saldo total de la cuenta bancaria indicada por su identificador.
+      operationId: actualizarTotalCuenta
+      parameters:
+        - name: idCuenta
+          in: path
+          required: true
+          description: Identificador único de la cuenta bancaria
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+          example: 1
+      requestBody:
+        required: true
+        description: Nuevo saldo total de la cuenta bancaria
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActualizarTotalCuentaRequest'
+      responses:
+        '200':
+          description: Saldo total de la cuenta actualizado correctamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaBancariaResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  responses:
+    BadRequest:
+      description: Petición inválida o error de validación de parámetros
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: Recurso solicitado no encontrado
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+
+  schemas:
+    TipoCuenta:
+      type: string
+      description: Modalidad de la cuenta bancaria
+      enum:
+        - NORMAL
+        - PREMIUM
+        - JUNIOR
+      example: NORMAL
+
+    ClienteResponse:
+      type: object
+      description: Representación de un cliente junto con sus cuentas bancarias asociadas
+      required:
+        - dni
+        - cuentas
+      properties:
+        dni:
+          type: string
+          description: DNI identificador del cliente
+          example: 11111111A
+        nombre:
+          type: string
+          nullable: true
+          description: Nombre del cliente
+          example: Juan
+        apellido1:
+          type: string
+          nullable: true
+          description: Primer apellido del cliente
+          example: Pérez
+        apellido2:
+          type: string
+          nullable: true
+          description: Segundo apellido del cliente
+          example: López
+        fechaNacimiento:
+          type: string
+          format: date
+          nullable: true
+          description: Fecha de nacimiento del cliente en formato ISO-8601 (yyyy-MM-dd)
+          example: '1959-09-12'
+        cuentas:
+          type: array
+          description: Lista de cuentas bancarias asociadas al cliente
+          items:
+            $ref: '#/components/schemas/CuentaBancariaResponse'
+
+    CuentaBancariaResponse:
+      type: object
+      description: Representación de una cuenta bancaria
+      required:
+        - id
+        - dniCliente
+        - tipoCuenta
+        - total
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Identificador único de la cuenta bancaria
+          example: 1
+        dniCliente:
+          type: string
+          description: DNI del cliente titular de la cuenta
+          example: 11111111A
+        tipoCuenta:
+          $ref: '#/components/schemas/TipoCuenta'
+        total:
+          type: number
+          format: double
+          description: Saldo total disponible en la cuenta
+          example: 150000
+
+    CrearCuentaRequest:
+      type: object
+      description: Petición para dar de alta una nueva cuenta bancaria
+      required:
+        - dniCliente
+        - tipoCuenta
+        - total
+      properties:
+        dniCliente:
+          type: string
+          minLength: 1
+          maxLength: 20
+          pattern: '^[0-9A-Za-z]+$'
+          description: DNI del cliente al que se asociará la cuenta
+          example: 11111111A
+        tipoCuenta:
+          $ref: '#/components/schemas/TipoCuenta'
+        total:
+          type: number
+          format: double
+          minimum: 0
+          description: Saldo inicial de la cuenta bancaria
+          example: 50000
+
+    ActualizarTotalCuentaRequest:
+      type: object
+      description: Petición para actualizar el saldo total de una cuenta bancaria
+      required:
+        - total
+      properties:
+        total:
+          type: number
+          format: double
+          minimum: 0
+          description: Nuevo saldo total de la cuenta bancaria
+          example: 180000
+
+    ProblemDetail:
+      type: object
+      description: Respuesta de error estándar conforme a RFC 9457 (Problem Details for HTTP APIs)
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI de referencia que identifica el tipo de problema
+          example: about:blank
+        title:
+          type: string
+          description: Resumen corto y legible del tipo de problema
+          example: Recurso no encontrado
+        status:
+          type: integer
+          format: int32
+          description: Código de estado HTTP generado por el servidor
+          example: 404
+        detail:
+          type: string
+          description: Explicación específica de esta ocurrencia del problema
+          example: No se encontró el recurso solicitado
+        instance:
+          type: string
+          format: uri
+          description: URI de la petición en la que ocurrió el problema
+          example: /clientes/99999999Z
+        timestamp:
+          type: string
+          format: date-time
+          description: Instante UTC en el que se produjo el error
+          example: '2026-11-27T18:30:00Z'
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+          description: Detalle de errores de validación por campo
