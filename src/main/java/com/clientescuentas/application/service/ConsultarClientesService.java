@@ -4,7 +4,6 @@ import com.clientescuentas.domain.exception.ClienteNoEncontradoException;
 import com.clientescuentas.domain.model.Cliente;
 import com.clientescuentas.domain.ports.in.ConsultarClientesUseCase;
 import com.clientescuentas.domain.ports.out.ClienteRepositoryPort;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,11 +17,6 @@ public class ConsultarClientesService implements ConsultarClientesUseCase {
 
     private final ClienteRepositoryPort clienteRepositoryPort;
     private final Clock clock;
-
-    @Autowired
-    public ConsultarClientesService(ClienteRepositoryPort clienteRepositoryPort) {
-        this(clienteRepositoryPort, Clock.systemDefaultZone());
-    }
 
     // Permite inyectar un Clock fijo en tests unitarios para validar el cálculo de mayoría de edad sin acoplamiento al reloj del sistema
     public ConsultarClientesService(ClienteRepositoryPort clienteRepositoryPort, Clock clock) {
